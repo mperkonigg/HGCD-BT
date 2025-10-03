@@ -1,2 +1,3 @@
-# HGCD-BT
-Hierarchical Generalized Category Discovery for Brain Tumor Classification in Digital Pathology
+# Hierarchical Generalized Category Discovery for Brain Tumor Classification in Digital Pathology
+
+Coming soon...
