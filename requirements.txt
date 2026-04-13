@@ -1,0 +1,17 @@
+torch
+torchvision
+timm
+warmup_scheduler
+tifffile
+scikit-image
+lightning
+monai
+more-itertools
+ruamel.yaml
+scikit-learn
+h5py
+mlflow
+pandas
+pydicom
+tqdm
+#git+https://github.com/mahmoodlab/TRIDENT.git

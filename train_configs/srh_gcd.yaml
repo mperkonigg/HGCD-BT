@@ -1,0 +1,90 @@
+experiment_name: 'medgcd_cifar'
+output_path: '<OUTPUTPATH_HERE>'
+matmul_precision: 'medium'
+
+
+datamodule:
+    +class: medgcd.datasets.MedGCDDataModuleH5
+    train_h5: '<path/to/train.h5>'
+    val_h5: '<path/to/val.h5>'
+    restricted_classes: ["hgg", "mening", "metast", "normal"]
+    prop_train_labels: 0.5
+    traintransforms:
+        +class: medgcd.ContrastiveLearningViewGenerator
+        base_transform:
+          +class: monai.transforms.Compose
+          transforms:
+          - +class: monai.transforms.ToTensord
+            keys: ['image', 'label']
+          - +class: monai.transforms.RandFlipd
+            prob: 0.5
+            keys: ['image']
+            spatial_axis: 0
+          - +class: monai.transforms.RandFlipd
+            prob: 0.5
+            keys: ['image']
+            spatial_axis: 1
+          - +class: monai.transforms.RandAdjustContrastd
+            prob: 0.5
+            keys: ['image']
+          - +class: monai.transforms.RandGaussianSharpend
+            prob: 0.5
+            keys: ['image']
+          - +class: monai.transforms.Resized
+            keys: ['image']
+            spatial_size: [224, 224]
+    valtransforms: &defaults
+        +class: monai.transforms.Compose
+        transforms:
+        - +class: monai.transforms.ToTensord
+          keys: ['image', 'label']
+        - +class: monai.transforms.Resized
+          keys: ['image']
+          spatial_size: [224, 224]
+
+    num_workers: 16
+    batch_size: 32
+
+experiment:
+    +class: medgcd.models.MedGCDLightningModule
+    epoch_per_clustering: 1
+    sup_con_weight: 0.35
+    gcd_method: 'GCD'
+    model_pretrain_path: "</path/to/pretrained/dino/>dino_vitbase16_pretrain_backbone.pth"
+
+    loss:
+      +class: msig_tools.ml_framework.losses.CESegLoss # just to make it run
+
+    model:
+      +class: timm.models.vision_transformer.vit_base_patch16_224
+      pretrained: True
+      num_classes: 0 # use model without classification head
+  
+    projectors:
+    - +class: medgcd.models.vision_transformer.DINOHead
+      in_dim: 768
+      out_dim: 65536
+      nlayers: 3
+
+    optimizer: 
+       opt_class: 'sgd'
+       lr: 0.1
+       lr_projectors: 0.1
+       lr_min: 1e-4
+       weight_decay: 5e-5
+       momentum: 0.9
+       scheduler: 'cosineannealing'
+       warmup: 5
+       epochs: 200
+
+checkpoint:
+    monitor: 'val_old_acc'
+    save_top_k: 1
+    mode: 'max'
+
+trainer:
+    max_epochs: 200
+
+logger:
+    type: 'mlflow'
+    tracking_uri: "file:</path/to/loggingdir>"
